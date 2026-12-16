@@ -13,7 +13,7 @@ from src.ui.icons import feature_icon
 if "PATH" not in os.environ:
     os.environ["PATH"] = ""
 
-version = "v1.5.23"
+version = "v1.5.24"
 # 不需要修改version, Github Action打包会自动修改
 
 key_config_option = ConfigOption(
@@ -283,8 +283,8 @@ config = {
     ],
     "scene": ["src.scene.NTEScene", "NTEScene"],
     "update_pyappify": {
-        "to_version": "1.2.9",
-        "zip_url": "https://github.com/BnanZ0/ok-nte/releases/download/v1.5.9/ok-nte-win32.zip",
-        "sha256": "168939287029e1e1b4781bd4dd053a46b0bfa5d6130e24f149244a13b311e0ba",
+        "to_version": "1.2.10",
+        "zip_url": "https://github.com/BnanZ0/ok-nte/releases/download/v1.5.24/ok-nte-win32.zip",
+        "sha256": "06e536371cffb3b12000c46e24250d38bcedf307b54d9f9d6c123611f84f9828"
     },
 }
