@@ -126,23 +126,10 @@ class DeviceManager:
                 selected_interaction = interaction
 
             if self.in_child_session:
-                # Temporary override for this run: switch to the first available default
-                # capture without overwriting the saved devices config. Prefer Pynput only
-                # when the app actually configures Pynput as a supported interaction (e.g.
-                # ['PostMessage', 'Pynput']), so custom interaction classes such as
-                # NTEInteraction are not overridden.
+                # Use the app's defaults for this session without changing the saved desktop settings.
                 default_captures = self.available_capture_methods({'device': 'windows'})
                 self._temp_capture = default_captures[0] if default_captures else default_capture
-                default_interactions = self.available_interaction_methods({'device': 'windows'})
-                if 'Pynput' in default_interactions:
-                    self._temp_interaction = 'Pynput'
-                    selected_interaction = 'Pynput'
-                else:
-                    self._temp_interaction = (
-                        default_interactions[0]
-                        if default_interactions
-                        else method_name(selected_interaction or 'Pynput')
-                    )
+                self._temp_interaction = method_name(selected_interaction or 'Pynput')
             else:
                 saved_interaction = self.config.get('interaction')
                 if saved_interaction:
@@ -558,17 +545,18 @@ class DeviceManager:
             imei = self.config.get("preferred")
         preferred = self.device_dict.get(imei)
         if preferred is None:
-            if len(self.device_dict) > 0:
-                connected_device = None
-                for device in self.device_dict.values():
-                    if device.get('connected') or connected_device is None:
-                        connected_device = device
-                logger.info(f'first start use first or connected device {connected_device}')
-                preferred = connected_device
-                imei = preferred['imei']
-            else:
-                logger.warning(f'no devices')
+            if not self.device_dict:
+                logger.warning('no devices')
                 return
+            # Window refresh can reinsert the PC placeholder after the browser.
+            # Keep it as the fallback for a lost HWND unless a device is connected.
+            if isinstance(imei, str) and imei.startswith('pc_'):
+                preferred = self.device_dict.get('pc')
+            for device in self.device_dict.values():
+                if device.get('connected') or preferred is None:
+                    preferred = device
+            imei = preferred['imei']
+            logger.info(f'fallback device {preferred}')
         if self.config.get("preferred") != imei:
             logger.info(f'preferred device did change {imei}')
             self.config["preferred"] = imei
