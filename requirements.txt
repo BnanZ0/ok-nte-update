@@ -8,7 +8,7 @@ cffi==2.1.0 ; sys_platform == 'win32'
     #   soundfile
 charset-normalizer==3.4.9 ; sys_platform == 'win32'
     # via requests
-comtypes==1.5.0 ; sys_platform == 'win32'
+comtypes==1.5.1 ; sys_platform == 'win32'
     # via
     #   ok-nte
     #   pycaw
