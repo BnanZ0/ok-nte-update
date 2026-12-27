@@ -13,7 +13,7 @@ from src.ui.icons import feature_icon
 if "PATH" not in os.environ:
     os.environ["PATH"] = ""
 
-version = "v1.6.6"
+version = "v1.6.7"
 # 不需要修改version, Github Action打包会自动修改
 
 key_config_option = ConfigOption(
@@ -87,6 +87,12 @@ config = {
             "url": "https://github.com/Camellune/ok-nte-city-delivery",
             "name": "运通全城",
             "file_name": "city_delivery",
+            "supported_languages": ["zh_CN"],
+        },
+        {
+            "url": "https://github.com/Lucien0/ok-nte-drive-fit",
+            "name": "空幕 · 驱动块优先配装",
+            "file_name": "nte_drive_fit",
             "supported_languages": ["zh_CN"],
         },
     ],
@@ -284,6 +290,6 @@ config = {
     "update_pyappify": {
         "to_version": "1.2.10",
         "zip_url": "https://github.com/BnanZ0/ok-nte/releases/download/v1.5.24/ok-nte-win32.zip",
-        "sha256": "06e536371cffb3b12000c46e24250d38bcedf307b54d9f9d6c123611f84f9828"
+        "sha256": "06e536371cffb3b12000c46e24250d38bcedf307b54d9f9d6c123611f84f9828",
     },
 }
