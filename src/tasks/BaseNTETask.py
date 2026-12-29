@@ -3,7 +3,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Callable, List
 
 from ok import (
@@ -833,6 +833,11 @@ class BaseNTETask(
             self.log_warning_gated("monthly_card not found")
         return monthly_card is not None
 
+    def game_day(self) -> date:
+        """Use the configured local refresh hour for daily records and weekly rotation."""
+        hour = self.monthly_card_config["Monthly Card Time"] % 24
+        return (datetime.now().astimezone() - timedelta(hours=hour)).date()
+
     def set_check_monthly_card(self, next_day=False):
         if self.monthly_card_config.get("Check Monthly Card"):
             now = datetime.now()
@@ -933,13 +938,12 @@ class BaseNTETask(
         if not boxes:
             self.screenshot("stamina_error")
             return -1
-        current = 0
         for box in boxes:
-            box.name = fix_stamina_ocr_slash(box.name)
-            if match := stamina_re.search(box.name):
+            if match := stamina_re.fullmatch(fix_stamina_ocr_slash(box.name.strip())):
                 current = int(match.group(1))
-        self.info_set("当前体力", current)
-        return current
+                self.info_set("当前体力", current)
+                return current
+        return -1
 
     def retry_on_action(
         self,
@@ -1154,12 +1158,20 @@ class BaseNTETask(
     def find_exit(self, box=None):
         if box is None:
             box = self.box_of_screen(0.004, 0.012, 0.061, 0.097)
-        return self.find_best_match_in_box(
+        matched = self.find_best_match_in_box(
             box,
             [Labels.exit_1, Labels.exit_2],
             threshold=0.7,
             mask_function=exit_mask,
         )
+        if matched is None:
+            return None
+        if (
+            self.calculate_color_percentage(exit_bright_color, matched.copy(name="exit_white"))
+            < 0.1
+        ):
+            return None
+        return matched
 
     def exit_anomaly(self):
         timer = self.clock.timer(timeout=30)
@@ -1218,6 +1230,12 @@ exit_white_color = {
     "r": (226, 246),
     "g": (226, 246),
     "b": (227, 247),
+}
+
+exit_bright_color = {
+    "r": (180, 255),
+    "g": (180, 255),
+    "b": (180, 255),
 }
 
 char_health_color = {
