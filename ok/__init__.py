@@ -3,7 +3,7 @@ import hashlib
 import importlib
 import logging
 import os
-import platform
+import platform as stdlib_platform
 import sys
 import threading
 import time
@@ -1195,7 +1195,9 @@ class OK:
         if ocr := self.config.get('ocr'):
             isascii, path = install_path_isascii()
             ocr_target_height = ocr.get('target_height', 0)
-            if not isascii:
+            # The Windows OCR loader requires an ASCII install path. Native
+            # macOS OpenVINO accepts Unicode .app and user directory names.
+            if not isascii and sys.platform != 'darwin':
                 logger.info(f'show_path_ascii_error')
                 self.init_error = True
                 if self.should_init_task_manager_headless():
@@ -1301,7 +1303,14 @@ def run_task(config, task=1, debug=False, exit_after=False):
         headless_config["trigger_tasks"] = [[task.__module__, task.__name__]]
     elif isinstance(task, TriggerTask):
         headless_config["trigger_tasks"] = [[task.__class__.__module__, task.__class__.__name__]]
-    return OK(headless_config).run_task(task, exit_after=exit_after)
+    runtime = OK(headless_config)
+    try:
+        return runtime.run_task(task, exit_after=exit_after)
+    except Exception:
+        # The task was not found or did not start, so wait_task never requested the exit that
+        # stops the worker threads. They are not daemons and would keep the process alive.
+        runtime.quit()
+        raise
 
 
 class BaseScene:
@@ -1335,7 +1344,7 @@ class OkGlobals:
 
     def set_use_dml(self):
         # DirectML is no longer a setting: use it wherever Windows supports it (1903+).
-        window_build_number_str = platform.version().split(".")[-1]
+        window_build_number_str = stdlib_platform.version().split(".")[-1]
         window_build_number = int(window_build_number_str) if window_build_number_str.isdigit() else 0
         use_dml = window_build_number >= 18362
         logger.info(f'use_dml result is {use_dml}')
